@@ -8,149 +8,208 @@
   *{margin:0;padding:0;box-sizing:border-box}
 
   :root{
-    --bg:#080D19;
-    --bg2:#0E1730;
-    --ink:#F4F7FF;
-    --muted:#8496B5;
-    --faint:#2A3752;
-    --dot:rgba(190,214,255,.16);
-    --accent:#3FE3A4;
-    --accent-soft:rgba(63,227,164,.10);
+    --bg:#080D18;
+    --panel:#101827;
+    --line:#22304A;
+    --ink:#F2F6FF;
+    --muted:#93A3BC;
+    --pos:#3FE3A4;
+    --neg:#E9A96B;
+    --pos-soft:rgba(63,227,164,.09);
+    --neg-soft:rgba(233,169,107,.08);
+    --shadow:none;
+    --ringline:#1E2B42;
   }
   html[data-theme="light"]{
-    --bg:#FAFAF7;
-    --bg2:#F1F2EC;
-    --ink:#0B1120;
-    --muted:#5B6A82;
-    --faint:#D6DBD2;
-    --dot:rgba(11,17,32,.13);
-    --accent:#0B8F62;
-    --accent-soft:rgba(11,143,98,.08);
+    --bg:#FBFBF8;
+    --panel:#FFFFFF;
+    --line:#E4E7DE;
+    --ink:#0C1420;
+    --muted:#5D6A7C;
+    --pos:#0B8F62;
+    --neg:#B0602A;
+    --pos-soft:rgba(11,143,98,.07);
+    --neg-soft:rgba(176,96,42,.07);
+    --shadow:0 1px 2px rgba(12,20,32,.05), 0 8px 22px rgba(12,20,32,.045);
+    --ringline:#E4E7DE;
   }
 
-  html,body{width:1200px;height:1200px}
+  html,body{width:1080px;height:1350px}
   body{
     font-family:'Inter',system-ui,sans-serif;
-    background:var(--bg);
-    color:var(--ink);
-    -webkit-font-smoothing:antialiased;
-    text-rendering:geometricPrecision;
+    background:var(--bg);color:var(--ink);
+    -webkit-font-smoothing:antialiased;text-rendering:geometricPrecision;
     overflow:hidden;
   }
 
   .card{
-    position:relative;
-    width:1200px;height:1200px;
-    padding:92px;
-    display:flex;flex-direction:column;
-    overflow:hidden;
+    position:relative;width:1080px;height:1350px;
+    padding:52px 64px 48px;
+    display:flex;flex-direction:column;overflow:hidden;
     background:
-      radial-gradient(760px 620px at 100% 0%, var(--bg2) 0%, transparent 68%),
-      radial-gradient(620px 520px at 0% 100%, var(--accent-soft) 0%, transparent 62%),
+      radial-gradient(680px 460px at 100% -6%, var(--pos-soft) 0%, transparent 70%),
       var(--bg);
   }
 
-  /* concentric rings: quiet geometric accent, bleeds off the right edge */
-  .rings{position:absolute;top:-138px;right:-172px;width:452px;height:452px;opacity:.62}
-  .rings i{
-    position:absolute;border-radius:50%;
-    border:1.5px solid var(--faint);
-  }
+  .rings{position:absolute;top:-122px;right:-148px;width:400px;height:400px;opacity:.62;z-index:0}
+  .rings i{position:absolute;border-radius:50%;border:1.5px solid var(--ringline)}
   .rings i:nth-child(1){inset:0}
-  .rings i:nth-child(2){inset:70px}
-  .rings i:nth-child(3){inset:134px;border-color:var(--accent);opacity:.55}
-  .rings b{
-    position:absolute;left:50%;top:50%;width:13px;height:13px;
-    margin:-6.5px 0 0 -6.5px;border-radius:50%;background:var(--accent);
-  }
+  .rings i:nth-child(2){inset:62px}
+  .rings i:nth-child(3){inset:119px;border-color:var(--pos);opacity:.55}
+  .rings b{position:absolute;left:50%;top:50%;width:12px;height:12px;
+    margin:-6px 0 0 -6px;border-radius:50%;background:var(--pos)}
 
-  .inner{position:relative;z-index:2;display:flex;flex-direction:column;height:100%}
+  .card > *{flex:0 0 auto;position:relative;z-index:1}
+  .card > .rings{position:absolute;flex:none;z-index:0}
 
-  /* ---- eyebrow ---- */
-  .eyebrow{display:flex;align-items:center;gap:16px}
-  .eyebrow .tick{width:34px;height:4px;background:var(--accent);border-radius:2px}
-  .eyebrow span{
-    font-size:19px;font-weight:600;letter-spacing:.24em;
-    text-transform:uppercase;color:var(--muted);
-  }
+  /* ── masthead ───────────────────────────────── */
+  .eyebrow{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+  .eyebrow .tick{width:30px;height:4px;border-radius:2px;background:var(--pos)}
+  .eyebrow span{font-size:19px;font-weight:700;letter-spacing:.22em;
+    text-transform:uppercase;color:var(--muted)}
 
-  /* ---- headline ---- */
-  h1{
-    margin-top:72px;
-    font-size:108px;font-weight:800;
-    line-height:1.03;letter-spacing:-.038em;
-  }
-  h1 .em{color:var(--accent)}
+  h1{font-size:48px;font-weight:800;line-height:1.09;letter-spacing:-.032em}
+  h1 em{font-style:normal;color:var(--pos)}
 
-  /* ---- rule ---- */
-  .rule{margin-top:60px;height:1px;background:var(--faint)}
+  .method{
+    margin-top:16px;font-size:23px;font-weight:500;line-height:1.4;color:var(--muted);
+  }
+  .method b{color:var(--ink);font-weight:650}
 
-  /* ---- stats ---- */
-  .stats{margin-top:60px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:44px}
-  .stat .num{
-    font-size:84px;font-weight:800;line-height:1;
-    letter-spacing:-.045em;color:var(--accent);
-  }
-  .stat .lab{
-    margin-top:20px;font-size:23px;font-weight:500;line-height:1.38;
-    color:var(--muted);letter-spacing:-.005em;
-  }
-  .stat .lab b{color:var(--ink);font-weight:600}
-
-  /* ---- insight ---- */
-  .insight{
-    margin-top:auto;padding-left:30px;
-    border-left:4px solid var(--accent);
-  }
-  .insight p{
-    font-size:43px;font-weight:600;line-height:1.26;letter-spacing:-.024em;
-  }
-  .insight p .dim{color:var(--muted);font-weight:500}
-
-  /* ---- footer ---- */
-  footer{
-    margin-top:62px;padding-top:30px;border-top:1px solid var(--faint);
+  /* ── diagram caption ────────────────────────── */
+  .dcap{
+    margin-top:24px;padding-bottom:14px;border-bottom:1px solid var(--line);
     display:flex;justify-content:space-between;align-items:baseline;
-    font-size:19px;font-weight:500;letter-spacing:.03em;color:var(--muted);
   }
-  footer .r{letter-spacing:.16em;text-transform:uppercase;font-weight:600}
+  .dcap .t{font-size:19px;font-weight:700;letter-spacing:.18em;text-transform:uppercase}
+  .dcap .s{font-size:19px;font-weight:500;color:var(--muted)}
+
+  /* ── SWOT 2×2 ───────────────────────────────── */
+  .swot{margin-top:20px;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .q{
+    background:var(--panel);border:1px solid var(--line);border-radius:16px;
+    padding:27px 26px 29px;box-shadow:var(--shadow);
+  }
+  .q .head{display:flex;align-items:center;gap:11px;margin-bottom:17px}
+  .q .head i{width:11px;height:11px;border-radius:3px;display:block}
+  .q .head span{font-size:20px;font-weight:800;letter-spacing:.15em;text-transform:uppercase}
+  .q ul{list-style:none}
+  .q li{
+    position:relative;padding-left:22px;font-size:24px;font-weight:550;
+    line-height:1.34;letter-spacing:-.012em;
+  }
+  .q li + li{margin-top:14px}
+  .q li::before{
+    content:'';position:absolute;left:0;top:.56em;width:9px;height:2px;border-radius:1px;
+  }
+  .q.p .head i, .q.p li::before{background:var(--pos)}
+  .q.p .head span{color:var(--pos)}
+  .q.n .head i, .q.n li::before{background:var(--neg)}
+  .q.n .head span{color:var(--neg)}
+
+  /* ── findings ───────────────────────────────── */
+  .findings{
+    margin-top:36px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:26px;
+  }
+  .f{border-top:3px solid var(--pos);padding-top:22px}
+  .f .n{font-size:55px;font-weight:800;line-height:1;letter-spacing:-.05em;color:var(--pos)}
+  .f .l{margin-top:10px;font-size:23px;font-weight:500;line-height:1.32;color:var(--muted);
+    letter-spacing:-.01em}
+  .f .l b{color:var(--ink);font-weight:700}
+
+  /* ── takeaway ───────────────────────────────── */
+  .takeaway{
+    margin-top:34px;background:var(--panel);border:1px solid var(--line);
+    border-left:5px solid var(--pos);border-radius:14px;
+    padding:29px 30px;box-shadow:var(--shadow);
+  }
+  .takeaway p{font-size:32px;font-weight:700;line-height:1.3;letter-spacing:-.024em}
+  .takeaway p span{color:var(--muted);font-weight:550}
+
+  /* ── footer ─────────────────────────────────── */
+  footer{
+    margin-top:auto;padding-bottom:2px;padding-top:20px;border-top:1px solid var(--line);
+    display:flex;justify-content:space-between;align-items:baseline;
+    font-size:19px;font-weight:500;color:var(--muted);
+  }
+  footer .cta{color:var(--pos);font-weight:700}
 </style>
 </head>
 <body>
 <div class="card">
+
   <div class="rings"><i></i><i></i><i></i><b></b></div>
 
-  <div class="inner">
-    <div class="eyebrow"><i class="tick"></i><span>Research Summary</span></div>
+  <div class="eyebrow"><i class="tick"></i><span>Undergraduate Research &nbsp;·&nbsp; 2026</span></div>
 
-    <h1>Industry&nbsp;<span class="em">5.0</span><br>in sustainable<br>supply chains.</h1>
+  <h1>Organisational awareness &amp;<br>adoption of <em>Industry&nbsp;5.0</em><br>in sustainable supply chains</h1>
 
-    <div class="rule"></div>
+  <p class="method">A survey of <b>12 supply chain professionals</b> across <b>7 industries</b>.</p>
 
-    <div class="stats">
-      <div class="stat">
-        <div class="num">12</div>
-        <div class="lab"><b>supply chain leaders</b><br>across 7 industries</div>
-      </div>
-      <div class="stat">
-        <div class="num">62%</div>
-        <div class="lab">say they are <b>only<br>moderately prepared</b></div>
-      </div>
-      <div class="stat">
-        <div class="num">#1</div>
-        <div class="lab">barrier is <b>awareness</b>,<br>not cost</div>
-      </div>
-    </div>
-
-    <div class="insight">
-      <p>Technology alone won’t deliver Industry 5.0.<br><span class="dim">People will.</span></p>
-    </div>
-
-    <footer>
-      <div>BSc Technology Management &nbsp;·&nbsp; University of Limerick</div>
-      <div class="r">2026</div>
-    </footer>
+  <div class="dcap">
+    <div class="t">The SWOT of adoption</div>
+    <div class="s">What industry actually reported</div>
   </div>
+
+  <div class="swot">
+    <div class="q p">
+      <div class="head"><i></i><span>Strengths</span></div>
+      <ul>
+        <li>Human–AI collaboration</li>
+        <li>Real-time visibility</li>
+        <li>Less waste, better resources</li>
+      </ul>
+    </div>
+    <div class="q n">
+      <div class="head"><i></i><span>Weaknesses</span></div>
+      <ul>
+        <li>High implementation cost</li>
+        <li>AI &amp; data skills shortages</li>
+        <li>Legacy system integration</li>
+      </ul>
+    </div>
+    <div class="q p">
+      <div class="head"><i></i><span>Opportunities</span></div>
+      <ul>
+        <li>AI-driven demand forecasting</li>
+        <li>Government &amp; green incentives</li>
+        <li>Circular economy practices</li>
+      </ul>
+    </div>
+    <div class="q n">
+      <div class="head"><i></i><span>Threats</span></div>
+      <ul>
+        <li>Cyberattacks &amp; data breaches</li>
+        <li>Ethical concerns over AI</li>
+        <li>Vendor lock-in</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="findings">
+    <div class="f">
+      <div class="n">62%</div>
+      <div class="l">are <b>only moderately</b><br><b>prepared</b> to adopt</div>
+    </div>
+    <div class="f">
+      <div class="n">#1</div>
+      <div class="l">barrier is <b>awareness</b>,<br>not cost</div>
+    </div>
+    <div class="f">
+      <div class="n">10/12</div>
+      <div class="l">expect <b>stronger resilience</b><br>as the top gain</div>
+    </div>
+  </div>
+
+  <div class="takeaway">
+    <p>Technology alone won’t deliver Industry 5.0.<br><span>People will.</span></p>
+  </div>
+
+  <footer>
+    <div>BSc Technology Management &nbsp;·&nbsp; University of Limerick</div>
+    <div class="cta">Full study available on request →</div>
+  </footer>
+
 </div>
 </body>
 </html>
