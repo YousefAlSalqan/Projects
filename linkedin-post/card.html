@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Industry 5.0 Research Card</title>
+<link rel="stylesheet" href="inter.css">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+
+  :root{
+    --bg:#080D19;
+    --bg2:#0E1730;
+    --ink:#F4F7FF;
+    --muted:#8496B5;
+    --faint:#2A3752;
+    --dot:rgba(190,214,255,.16);
+    --accent:#3FE3A4;
+    --accent-soft:rgba(63,227,164,.10);
+  }
+  html[data-theme="light"]{
+    --bg:#FAFAF7;
+    --bg2:#F1F2EC;
+    --ink:#0B1120;
+    --muted:#5B6A82;
+    --faint:#D6DBD2;
+    --dot:rgba(11,17,32,.13);
+    --accent:#0B8F62;
+    --accent-soft:rgba(11,143,98,.08);
+  }
+
+  html,body{width:1200px;height:1200px}
+  body{
+    font-family:'Inter',system-ui,sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    text-rendering:geometricPrecision;
+    overflow:hidden;
+  }
+
+  .card{
+    position:relative;
+    width:1200px;height:1200px;
+    padding:92px;
+    display:flex;flex-direction:column;
+    overflow:hidden;
+    background:
+      radial-gradient(760px 620px at 100% 0%, var(--bg2) 0%, transparent 68%),
+      radial-gradient(620px 520px at 0% 100%, var(--accent-soft) 0%, transparent 62%),
+      var(--bg);
+  }
+
+  /* concentric rings: quiet geometric accent, bleeds off the right edge */
+  .rings{position:absolute;top:-138px;right:-172px;width:452px;height:452px;opacity:.62}
+  .rings i{
+    position:absolute;border-radius:50%;
+    border:1.5px solid var(--faint);
+  }
+  .rings i:nth-child(1){inset:0}
+  .rings i:nth-child(2){inset:70px}
+  .rings i:nth-child(3){inset:134px;border-color:var(--accent);opacity:.55}
+  .rings b{
+    position:absolute;left:50%;top:50%;width:13px;height:13px;
+    margin:-6.5px 0 0 -6.5px;border-radius:50%;background:var(--accent);
+  }
+
+  .inner{position:relative;z-index:2;display:flex;flex-direction:column;height:100%}
+
+  /* ---- eyebrow ---- */
+  .eyebrow{display:flex;align-items:center;gap:16px}
+  .eyebrow .tick{width:34px;height:4px;background:var(--accent);border-radius:2px}
+  .eyebrow span{
+    font-size:19px;font-weight:600;letter-spacing:.24em;
+    text-transform:uppercase;color:var(--muted);
+  }
+
+  /* ---- headline ---- */
+  h1{
+    margin-top:72px;
+    font-size:108px;font-weight:800;
+    line-height:1.03;letter-spacing:-.038em;
+  }
+  h1 .em{color:var(--accent)}
+
+  /* ---- rule ---- */
+  .rule{margin-top:60px;height:1px;background:var(--faint)}
+
+  /* ---- stats ---- */
+  .stats{margin-top:60px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:44px}
+  .stat .num{
+    font-size:84px;font-weight:800;line-height:1;
+    letter-spacing:-.045em;color:var(--accent);
+  }
+  .stat .lab{
+    margin-top:20px;font-size:23px;font-weight:500;line-height:1.38;
+    color:var(--muted);letter-spacing:-.005em;
+  }
+  .stat .lab b{color:var(--ink);font-weight:600}
+
+  /* ---- insight ---- */
+  .insight{
+    margin-top:auto;padding-left:30px;
+    border-left:4px solid var(--accent);
+  }
+  .insight p{
+    font-size:43px;font-weight:600;line-height:1.26;letter-spacing:-.024em;
+  }
+  .insight p .dim{color:var(--muted);font-weight:500}
+
+  /* ---- footer ---- */
+  footer{
+    margin-top:62px;padding-top:30px;border-top:1px solid var(--faint);
+    display:flex;justify-content:space-between;align-items:baseline;
+    font-size:19px;font-weight:500;letter-spacing:.03em;color:var(--muted);
+  }
+  footer .r{letter-spacing:.16em;text-transform:uppercase;font-weight:600}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="rings"><i></i><i></i><i></i><b></b></div>
+
+  <div class="inner">
+    <div class="eyebrow"><i class="tick"></i><span>Research Summary</span></div>
+
+    <h1>Industry&nbsp;<span class="em">5.0</span><br>in sustainable<br>supply chains.</h1>
+
+    <div class="rule"></div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="num">12</div>
+        <div class="lab"><b>supply chain leaders</b><br>across 7 industries</div>
+      </div>
+      <div class="stat">
+        <div class="num">62%</div>
+        <div class="lab">say they are <b>only<br>moderately prepared</b></div>
+      </div>
+      <div class="stat">
+        <div class="num">#1</div>
+        <div class="lab">barrier is <b>awareness</b>,<br>not cost</div>
+      </div>
+    </div>
+
+    <div class="insight">
+      <p>Technology alone won’t deliver Industry 5.0.<br><span class="dim">People will.</span></p>
+    </div>
+
+    <footer>
+      <div>BSc Technology Management &nbsp;·&nbsp; University of Limerick</div>
+      <div class="r">2026</div>
+    </footer>
+  </div>
+</div>
+</body>
+</html>
