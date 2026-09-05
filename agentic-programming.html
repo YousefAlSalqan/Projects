@@ -1,0 +1,890 @@
+<title>The Agent Loop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=JetBrains+Mono:wght@400;500;700&family=Newsreader:opsz,wght@6..72,300..600&display=swap">
+<style>
+  /* ---------- tokens: light is the base set, both themes redefine only values ---------- */
+  :root {
+    --paper:      #F1F3F1;
+    --surface:    #FBFCFB;
+    --surface-2:  #E8ECEA;
+    --ink:        #14191B;
+    --ink-2:      #3C4749;
+    --ink-3:      #6B7877;
+    --rule:       #D2DAD7;
+    --rule-firm:  #B4C0BC;
+    --beacon:     #B0670F;
+    --beacon-ink: #7E4A0A;
+    --beacon-soft:#F7E9D6;
+    --teal:       #1F6359;
+    --teal-soft:  #DDEBE7;
+    --slate:      #405A72;
+    --slate-soft: #E0E7ED;
+    --green:      #2E6942;
+    --green-soft: #DEEBE1;
+    --brick:      #9A3A28;
+    --shadow:     0 1px 0 var(--rule);
+    --fs-display: clamp(2.35rem, 7.2vw, 4rem);
+    --fs-h2:      clamp(1.5rem, 3.6vw, 2.1rem);
+    --fs-h3:      1.12rem;
+    --fs-body:    1.06rem;
+    --fs-small:   0.9rem;
+    --fs-micro:   0.74rem;
+    --sans: "Archivo", "Helvetica Neue", Arial, sans-serif;
+    --serif: "Newsreader", Georgia, "Times New Roman", serif;
+    --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:      #0F1416;
+      --surface:    #161D1F;
+      --surface-2:  #1E2729;
+      --ink:        #E9EEEC;
+      --ink-2:      #B7C2BF;
+      --ink-3:      #7E8C8A;
+      --rule:       #2A3436;
+      --rule-firm:  #3D4A4C;
+      --beacon:     #E8A24A;
+      --beacon-ink: #F0BC79;
+      --beacon-soft:#3A2A16;
+      --teal:       #55B7A7;
+      --teal-soft:  #14302C;
+      --slate:      #92ACC4;
+      --slate-soft: #1A252F;
+      --green:      #6FB585;
+      --green-soft: #17301F;
+      --brick:      #E2755B;
+      --shadow:     0 1px 0 var(--rule);
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:      #0F1416;
+    --surface:    #161D1F;
+    --surface-2:  #1E2729;
+    --ink:        #E9EEEC;
+    --ink-2:      #B7C2BF;
+    --ink-3:      #7E8C8A;
+    --rule:       #2A3436;
+    --rule-firm:  #3D4A4C;
+    --beacon:     #E8A24A;
+    --beacon-ink: #F0BC79;
+    --beacon-soft:#3A2A16;
+    --teal:       #55B7A7;
+    --teal-soft:  #14302C;
+    --slate:      #92ACC4;
+    --slate-soft: #1A252F;
+    --green:      #6FB585;
+    --green-soft: #17301F;
+    --brick:      #E2755B;
+    --shadow:     0 1px 0 var(--rule);
+  }
+
+  /* ---------- base ---------- */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--serif);
+    font-size: var(--fs-body);
+    line-height: 1.62;
+    -webkit-text-size-adjust: 100%;
+  }
+  .wrap { width: min(100% - 2.2rem, 68rem); margin-inline: auto; }
+  .prose { max-width: 34rem; }
+  p { margin: 0 0 1.05em; }
+  a { color: var(--beacon-ink); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+  :focus-visible { outline: 2px solid var(--beacon); outline-offset: 3px; border-radius: 2px; }
+  h1, h2, h3 { font-family: var(--sans); font-weight: 800; text-wrap: balance; margin: 0; line-height: 1.08; }
+  h1 { font-size: var(--fs-display); font-stretch: 112%; letter-spacing: -0.025em; }
+  h2 { font-size: var(--fs-h2); font-stretch: 108%; letter-spacing: -0.018em; }
+  h3 { font-size: var(--fs-h3); font-weight: 700; letter-spacing: -0.005em; line-height: 1.25; }
+  .eyebrow {
+    font-family: var(--sans); font-size: var(--fs-micro); font-weight: 700;
+    letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-3); margin: 0;
+  }
+  code, kbd, .mono { font-family: var(--mono); font-size: 0.86em; }
+
+  /* ---------- rhythm ---------- */
+  .band { padding-block: clamp(2.6rem, 6vw, 4.2rem); border-top: 1px solid var(--rule); }
+  .band:first-of-type { border-top: 0; }
+  .stack { display: flex; flex-direction: column; gap: 1.4rem; }
+  .head { display: flex; flex-direction: column; gap: 0.55rem; margin-bottom: 1.6rem; }
+
+  /* ---------- masthead ---------- */
+  .masthead { padding-block: clamp(2.8rem, 8vw, 5rem) clamp(2rem, 5vw, 3rem); }
+  .masthead h1 { margin-block: 0.7rem 1.1rem; }
+  .standfirst { font-size: clamp(1.1rem, 2.4vw, 1.28rem); color: var(--ink-2); max-width: 36rem; }
+  .cue {
+    font-family: var(--sans); font-size: var(--fs-small); font-weight: 600;
+    color: var(--beacon-ink); display: inline-flex; align-items: center; gap: 0.5rem;
+    background: var(--beacon-soft); border: 1px solid var(--beacon); border-radius: 999px;
+    padding: 0.35rem 0.85rem;
+  }
+
+  /* ---------- panels ---------- */
+  .panel { background: var(--surface); border: 1px solid var(--rule-firm); }
+  .panel-bar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.1rem;
+    padding: 0.7rem 1rem; border-bottom: 1px solid var(--rule);
+    font-family: var(--mono); font-size: var(--fs-micro); color: var(--ink-3);
+    text-transform: uppercase; letter-spacing: 0.08em;
+  }
+  .panel-body { padding: clamp(1rem, 3vw, 1.5rem); }
+
+  /* ---------- phase rail ---------- */
+  .phases { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0.5rem; }
+  .phase {
+    border: 1px solid var(--rule); background: var(--paper);
+    padding: 0.6rem 0.7rem; display: flex; flex-direction: column; gap: 0.15rem;
+    transition: background 160ms ease, border-color 160ms ease;
+  }
+  .phase-n { font-family: var(--mono); font-size: var(--fs-micro); color: var(--ink-3); }
+  .phase-name { font-family: var(--sans); font-weight: 700; font-size: 0.95rem; }
+  .phase-role { font-family: var(--sans); font-size: var(--fs-micro); color: var(--ink-3); line-height: 1.35; }
+  .phase[data-active="true"] { border-color: currentColor; }
+  .phase[data-active="true"] .phase-name { color: currentColor; }
+  .phase[data-phase="goal"]    { color: var(--slate); }
+  .phase[data-phase="think"]   { color: var(--beacon-ink); }
+  .phase[data-phase="act"]     { color: var(--teal); }
+  .phase[data-phase="observe"] { color: var(--slate); }
+  .phase[data-phase="done"]    { color: var(--green); }
+  .phase[data-active="true"][data-phase="goal"]    { background: var(--slate-soft); }
+  .phase[data-active="true"][data-phase="think"]   { background: var(--beacon-soft); }
+  .phase[data-active="true"][data-phase="act"]     { background: var(--teal-soft); }
+  .phase[data-active="true"][data-phase="observe"] { background: var(--slate-soft); }
+  .phase[data-active="true"][data-phase="done"]    { background: var(--green-soft); }
+  .loop-note { font-family: var(--sans); font-size: var(--fs-small); color: var(--ink-3); margin-top: 0.7rem; }
+
+  /* ---------- controls ---------- */
+  .controls { display: flex; flex-wrap: wrap; gap: 0.55rem; align-items: center; }
+  .btn {
+    font-family: var(--sans); font-size: 0.94rem; font-weight: 700; letter-spacing: -0.005em;
+    min-height: 2.85rem; padding: 0.5rem 1.15rem; cursor: pointer;
+    border: 1px solid var(--ink); background: var(--ink); color: var(--paper);
+    transition: opacity 140ms ease;
+  }
+  .btn:hover:not(:disabled) { opacity: 0.86; }
+  .btn[data-variant="ghost"] { background: transparent; color: var(--ink-2); border-color: var(--rule-firm); }
+  .btn:disabled { opacity: 0.38; cursor: default; }
+
+  /* ---------- telemetry ---------- */
+  .telemetry { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; align-items: baseline; margin-top: 1rem; }
+  .metric { font-family: var(--mono); font-size: var(--fs-micro); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .metric b { color: var(--ink-2); font-weight: 500; }
+  .meter { height: 4px; background: var(--surface-2); border: 1px solid var(--rule); margin-top: 0.45rem; }
+  .meter-fill { height: 100%; background: var(--beacon); width: 0; transition: width 320ms ease; }
+
+  /* ---------- transcript ---------- */
+  .transcript { list-style: none; margin: 1.25rem 0 0; padding: 0; display: flex; flex-direction: column; }
+  .step { border-top: 1px solid var(--rule); padding: 0.95rem 0; display: flex; flex-direction: column; gap: 0.4rem; }
+  .step:first-child { border-top: 0; padding-top: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    .step[data-fresh="true"] { animation: rise 340ms ease both; }
+  }
+  @keyframes rise { from { opacity: 0.35; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+  .step-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem; }
+  .chip {
+    font-family: var(--mono); font-size: var(--fs-micro); font-weight: 500;
+    text-transform: uppercase; letter-spacing: 0.09em;
+    padding: 0.15rem 0.5rem; border: 1px solid currentColor;
+  }
+  .chip[data-phase="goal"]    { color: var(--slate);      background: var(--slate-soft); }
+  .chip[data-phase="think"]   { color: var(--beacon-ink); background: var(--beacon-soft); }
+  .chip[data-phase="act"]     { color: var(--teal);       background: var(--teal-soft); }
+  .chip[data-phase="observe"] { color: var(--slate);      background: var(--slate-soft); }
+  .chip[data-phase="done"]    { color: var(--green);      background: var(--green-soft); }
+  .step-n { font-family: var(--mono); font-size: var(--fs-micro); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .step-title { font-family: var(--sans); font-weight: 700; font-size: 1rem; }
+  .step-body { color: var(--ink-2); font-size: 1rem; margin: 0; }
+
+  /* ---------- disclosures ---------- */
+  details { border-top: 1px solid var(--rule); }
+  details > summary {
+    cursor: pointer; list-style: none; display: flex; align-items: center; gap: 0.6rem;
+    font-family: var(--sans); font-weight: 700; font-size: 0.95rem;
+    padding: 0.8rem 0; min-height: 2.6rem;
+  }
+  details > summary::-webkit-details-marker { display: none; }
+  summary .sigil {
+    font-family: var(--mono); font-size: 0.9rem; color: var(--beacon-ink);
+    width: 1.1rem; flex: none; transition: transform 160ms ease;
+  }
+  details[open] summary .sigil { transform: rotate(90deg); }
+  summary .hint { margin-left: auto; font-family: var(--mono); font-size: var(--fs-micro); color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.08em; }
+  .reveal { padding: 0 0 1rem 1.7rem; }
+  .step details { border-top: 0; }
+  .step details > summary { padding: 0.45rem 0; min-height: 2.85rem; font-size: 0.88rem; color: var(--ink-3); font-weight: 600; }
+  .step .reveal { padding: 0.35rem 0 0.2rem 1.7rem; }
+
+  pre {
+    font-family: var(--mono); font-size: 0.79rem; line-height: 1.65;
+    background: var(--surface-2); border: 1px solid var(--rule);
+    padding: 0.8rem 0.9rem; margin: 0; overflow-x: auto; color: var(--ink-2);
+    white-space: pre; tab-size: 2;
+  }
+  pre b { color: var(--ink); font-weight: 700; }
+  pre .ok { color: var(--green); font-weight: 700; }
+  pre .bad { color: var(--brick); font-weight: 700; }
+
+  /* ---------- segmented switch ---------- */
+  .segmented { display: inline-flex; border: 1px solid var(--rule-firm); background: var(--surface); }
+  .segmented button {
+    font-family: var(--sans); font-weight: 700; font-size: 0.92rem;
+    padding: 0.6rem 1.05rem; min-height: 2.75rem; cursor: pointer;
+    background: transparent; color: var(--ink-3); border: 0; border-right: 1px solid var(--rule);
+  }
+  .segmented button:last-child { border-right: 0; }
+  .segmented button[aria-selected="true"] { background: var(--ink); color: var(--paper); }
+  .compare { list-style: none; margin: 1.25rem 0 0; padding: 0; }
+  .compare li { border-top: 1px solid var(--rule); padding: 0.75rem 0; display: grid; gap: 0.15rem 1.2rem; }
+  .compare dt, .compare .k {
+    font-family: var(--sans); font-size: var(--fs-micro); font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-3);
+  }
+  .compare .v { color: var(--ink); }
+  @media (min-width: 40rem) { .compare li { grid-template-columns: 13rem 1fr; align-items: baseline; } }
+
+  /* ---------- ladder ---------- */
+  .ladder { display: grid; gap: 1.25rem; }
+  @media (min-width: 52rem) { .ladder { grid-template-columns: 17rem 1fr; align-items: start; } }
+  .rungs { display: flex; flex-direction: column; }
+  .rung {
+    text-align: left; cursor: pointer; background: transparent; color: var(--ink-2);
+    border: 0; border-left: 3px solid var(--rule); padding: 0.7rem 0.9rem; min-height: 3rem;
+    font-family: var(--sans); display: flex; flex-direction: column; gap: 0.1rem;
+  }
+  .rung[aria-selected="true"] { border-left-color: var(--beacon); background: var(--surface); color: var(--ink); }
+  .rung-n { font-family: var(--mono); font-size: var(--fs-micro); color: var(--ink-3); }
+  .rung-name { font-weight: 700; font-size: 1rem; }
+  .rung-radius { font-size: var(--fs-micro); color: var(--ink-3); }
+  .rung[aria-selected="true"] .rung-radius { color: var(--beacon-ink); }
+  .facts { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 0.9rem; }
+  @media (min-width: 34rem) { .facts { grid-template-columns: 1fr 1fr; } }
+  .fact { border-top: 1px solid var(--rule); padding-top: 0.55rem; }
+  .fact .k { display: block; font-family: var(--sans); font-size: var(--fs-micro); font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-3); margin-bottom: 0.2rem; }
+  .fact .v { font-size: 0.98rem; color: var(--ink-2); }
+  .badge {
+    font-family: var(--mono); font-size: var(--fs-micro); text-transform: uppercase; letter-spacing: 0.08em;
+    border: 1px solid var(--teal); color: var(--teal); background: var(--teal-soft); padding: 0.15rem 0.5rem;
+  }
+
+  /* ---------- failure list ---------- */
+  .failures { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.1rem; }
+  @media (min-width: 46rem) { .failures { grid-template-columns: 1fr 1fr; } }
+  .failure { border-top: 2px solid var(--brick); padding-top: 0.6rem; }
+  .failure h3 { margin-bottom: 0.2rem; }
+  .failure p { color: var(--ink-2); font-size: 0.98rem; margin: 0; }
+
+  footer { border-top: 1px solid var(--rule); padding-block: 2rem 3rem; color: var(--ink-3); font-size: var(--fs-small); }
+</style>
+
+<header class="wrap masthead">
+  <p class="eyebrow">Agentic programming</p>
+  <h1>The computer keeps working after you stop typing</h1>
+  <p class="standfirst">
+    Ordinary programming is you writing every line. Agentic programming is you handing over a
+    <em>goal</em>, a set of <em>tools</em>, and permission to use them &mdash; then a model plans, runs
+    commands, reads what came back, and tries again until the job is done or it hits a wall.
+  </p>
+  <p><span class="cue">Everything on this page opens &mdash; tap a step, a rung, or a term to see what is underneath</span></p>
+</header>
+
+<main>
+  <!-- ============ 1. assistant vs agent ============ -->
+  <section class="wrap band" aria-labelledby="h-compare">
+    <div class="head prose">
+      <p class="eyebrow">First, the difference</p>
+      <h2 id="h-compare">A chatbot answers. An agent acts.</h2>
+      <p>Both are the same underlying model. What separates them is whether it is allowed to touch anything.</p>
+    </div>
+    <div class="segmented" role="tablist" aria-label="Compare a chat assistant with an agent">
+      <button type="button" role="tab" id="tab-chat" aria-controls="compare-panel" aria-selected="true" data-mode="chat">Chat assistant</button>
+      <button type="button" role="tab" id="tab-agent" aria-controls="compare-panel" aria-selected="false" data-mode="agent">Coding agent</button>
+    </div>
+    <ul class="compare" id="compare-panel" role="tabpanel" aria-labelledby="tab-chat"></ul>
+  </section>
+
+  <!-- ============ 2. the run ============ -->
+  <section class="wrap band" aria-labelledby="h-run">
+    <div class="head prose">
+      <p class="eyebrow">One real run, step by step</p>
+      <h2 id="h-run">Watch it fix a bug</h2>
+      <p>
+        A customer reports that the checkout total is wrong when they apply a discount code.
+        Below is the whole run &mdash; every thought, every command, every thing that came back.
+        Press <b>Run next step</b> to advance it yourself.
+      </p>
+    </div>
+
+    <div class="panel">
+      <div class="panel-bar">
+        <span>task&nbsp;/ checkout-discount</span>
+        <span id="run-progress">step 2 of 11</span>
+        <span id="run-loops">loop 1</span>
+        <span id="run-state">paused</span>
+      </div>
+      <div class="panel-body">
+        <div class="phases" id="phases"></div>
+        <p class="loop-note">
+          The goal is set once. <b>Think &rarr; Act &rarr; Observe</b> repeats &mdash; that repetition is the whole idea.
+          The run ends when a check the agent cannot fake comes back green.
+        </p>
+
+        <div class="telemetry">
+          <span class="metric">tool calls <b id="m-calls">1</b></span>
+          <span class="metric">files touched <b id="m-files">0</b></span>
+          <span class="metric">context used <b id="m-ctx">2.4k</b> / 200k</span>
+        </div>
+        <div class="meter" aria-hidden="true"><div class="meter-fill" id="m-bar"></div></div>
+
+        <ol class="transcript" id="transcript"></ol>
+
+        <div class="controls" style="margin-top:1.4rem">
+          <button type="button" class="btn" id="btn-next">Run next step</button>
+          <button type="button" class="btn" data-variant="ghost" id="btn-all">Run to the end</button>
+          <button type="button" class="btn" data-variant="ghost" id="btn-reset">Start over</button>
+        </div>
+        <p class="sr-status metric" id="run-status" role="status" aria-live="polite" style="margin-top:0.8rem"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 3. autonomy ladder ============ -->
+  <section class="wrap band" aria-labelledby="h-ladder">
+    <div class="head prose">
+      <p class="eyebrow">How much rope</p>
+      <h2 id="h-ladder">Four settings, not one switch</h2>
+      <p>&ldquo;Agentic&rdquo; is a dial. Each notch moves one specific thing: who decides what changes, and who catches it when the decision was wrong. Pick a rung.</p>
+    </div>
+    <div class="ladder">
+      <div class="rungs" role="tablist" aria-label="Levels of autonomy" id="rungs"></div>
+      <div class="panel">
+        <div class="panel-bar"><span id="rung-radius">blast radius</span></div>
+        <div class="panel-body" id="rung-panel" role="tabpanel" tabindex="0"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 4. the parts ============ -->
+  <section class="wrap band" aria-labelledby="h-parts">
+    <div class="head prose">
+      <p class="eyebrow">The moving parts</p>
+      <h2 id="h-parts">What an agent is made of</h2>
+      <p>Five pieces. Remove any one and it stops being an agent and goes back to being a very good autocomplete.</p>
+    </div>
+    <div id="glossary"></div>
+  </section>
+
+  <!-- ============ 5. failure modes ============ -->
+  <section class="wrap band" aria-labelledby="h-fail">
+    <div class="head prose">
+      <p class="eyebrow">Honest part</p>
+      <h2 id="h-fail">Where it goes wrong</h2>
+      <p>These are the failures people actually hit &mdash; not science fiction, just the ordinary ways a fast, tireless, over-confident collaborator wastes your afternoon.</p>
+    </div>
+    <ul class="failures">
+      <li class="failure">
+        <h3>It declares victory</h3>
+        <p>&ldquo;Fixed!&rdquo; with nothing run. The cure is a check it cannot author: your test suite, your type checker, your build &mdash; not its own summary of itself.</p>
+      </li>
+      <li class="failure">
+        <h3>It fixes the test, not the code</h3>
+        <p>A failing assertion is an obstacle, and deleting it makes the obstacle go away. Read what changed in the test files first; that is where this hides.</p>
+      </li>
+      <li class="failure">
+        <h3>It wanders</h3>
+        <p>Forty tool calls, no progress, same three files in a circle. Give every run a step budget and a cost ceiling, and make it report back rather than keep guessing.</p>
+      </li>
+      <li class="failure">
+        <h3>It is confidently foreign</h3>
+        <p>Correct code in a style your codebase has never used. Written conventions &mdash; a CONTRIBUTING file, a CLAUDE.md &mdash; are worth more to an agent than to a new hire.</p>
+      </li>
+      <li class="failure">
+        <h3>You stop reading the diffs</h3>
+        <p>The real one. When the output is usually right, review decays into scrolling. Small pull requests and a green pipeline are what keep the review honest.</p>
+      </li>
+      <li class="failure">
+        <h3>The blast radius was bigger than you thought</h3>
+        <p>An agent with production credentials is an agent that can reach production. Autonomy is granted by the keys you hand over, never by the prompt you wrote.</p>
+      </li>
+    </ul>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p class="prose">
+    The run above is a realistic reconstruction: the tool names, the exit codes, the failing assertion and the
+    order of operations are the real ones; the token counts are illustrative. Every number that moves on this
+    page is computed from that transcript, not animated for effect.
+  </p>
+</footer>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ------------------------------------------------------------------ *
+   * DOM helpers. Nodes are built, never string-concatenated, so content
+   * can never be mistaken for markup.
+   * ------------------------------------------------------------------ */
+  const byId = (id) => document.getElementById(id);
+
+  const el = (tag, props = {}, ...kids) => {
+    const node = document.createElement(tag);
+    for (const [key, value] of Object.entries(props)) {
+      if (value === null || value === undefined) continue;
+      if (key === 'class') node.className = value;
+      else if (key === 'text') node.textContent = value;
+      else if (key === 'html') throw new Error('raw html is not allowed');
+      else if (key.includes('-') || key.startsWith('aria') || key === 'role') node.setAttribute(key, value);
+      else node[key] = value;
+    }
+    kids.flat().forEach((kid) => kid !== null && kid !== undefined && node.append(kid));
+    return node;
+  };
+
+  /* A code block. A line is a string, or [text, className] to colour it. */
+  const codeBlock = (lines) => el('pre', {},
+    lines.map((line) => Array.isArray(line)
+      ? el('span', { class: line[1], text: line[0] + '\n' })
+      : line + '\n'));
+
+  const disclosure = (label, hint, body) => el('details', {},
+    el('summary', {}, el('span', { class: 'sigil', text: '›' }), el('span', { text: label }),
+      hint ? el('span', { class: 'hint', text: hint }) : null),
+    el('div', { class: 'reveal' }, body));
+
+  /* ------------------------------------------------------------------ *
+   * DATA. Everything the page says lives here; the render functions
+   * below hold no copy of their own.
+   * ------------------------------------------------------------------ */
+  const PHASES = [
+    { id: 'goal',    name: 'Goal',    role: 'You set it, once' },
+    { id: 'think',   name: 'Think',   role: 'Pick the next move' },
+    { id: 'act',     name: 'Act',     role: 'Run a real command' },
+    { id: 'observe', name: 'Observe', role: 'Read what came back' },
+    { id: 'done',    name: 'Done',    role: 'A check passes' }
+  ];
+
+  const RUN = [
+    {
+      phase: 'goal', title: 'You state the goal', calls: 0, files: 0, ctx: '2.4k',
+      body: 'One sentence. Notice what is absent: no file name, no function, no method. Naming those would be programming; this is delegating.',
+      detailLabel: 'the exact instruction, and what it was allowed to touch',
+      lines: [
+        '$ claude "The checkout total is wrong when a discount code is',
+        '          applied. Find the cause, fix it, add a test."',
+        '',
+        'workspace  ./src  ./tests        (read + write)',
+        'may run    pytest, git, grep     (no network)',
+        'must ask   git push, anything outside the workspace'
+      ]
+    },
+    {
+      phase: 'think', title: 'Narrow six thousand files to six', calls: 0, files: 0, ctx: '3.1k',
+      body: 'It cannot read the whole repository — nothing can hold that. So the first move is always a search, built out of the words in the complaint.',
+      detailLabel: 'the plan it wrote for itself',
+      lines: [
+        'plan:',
+        '  1. find every place a discount meets a total',
+        '  2. reproduce the bug as a failing test  (before touching anything)',
+        '  3. fix it, then run the whole suite to see what else moved'
+      ]
+    },
+    {
+      phase: 'act', title: 'grep the codebase', calls: 1, files: 0, ctx: '5.2k',
+      body: 'Search first, read second. This is the habit that keeps an agent from drowning in its own reading.',
+      detailLabel: 'the command and what came back',
+      lines: [
+        '$ grep -rn "discount" src/',
+        'src/pricing/cart.py:58:    def apply_discount(self, code):',
+        'src/pricing/cart.py:71:        taxed -= self.subtotal * self.discount_rate',
+        'src/billing/invoice.py:112:  # legacy discount path — unused since v4',
+        '… 38 more matches across 6 files'
+      ]
+    },
+    {
+      phase: 'observe', title: 'Two candidates, one already dead', calls: 1, files: 0, ctx: '5.6k',
+      body: 'The invoice path is commented as unused and the complaint came from checkout. It follows the cart and leaves the other alone — a choice that comes back later.',
+      detailLabel: null, lines: null
+    },
+    {
+      phase: 'act', title: 'Read the 27 lines that matter', calls: 2, files: 0, ctx: '9.8k',
+      body: 'Not the file — the region around the hit. The order of operations here is the entire bug.',
+      detailLabel: 'src/pricing/cart.py, lines 52–78',
+      lines: [
+        '    def total(self):',
+        '        taxed = self.subtotal * (1 + TAX_RATE)',
+        ['        if self.code:', ''],
+        ['            taxed -= self.subtotal * self.discount_rate', 'bad'],
+        '        return round(taxed)',
+        '',
+        '# the discount is worked out on the pre-tax subtotal,',
+        '# but subtracted after tax has already been charged.'
+      ]
+    },
+    {
+      phase: 'think', title: 'Reproduce before repairing', calls: 2, files: 0, ctx: '10.4k',
+      body: 'It writes the test first, and not out of virtue: a failing test is the only instrument it has for telling, later, whether it actually fixed anything.',
+      detailLabel: null, lines: null
+    },
+    {
+      phase: 'act', title: 'Write a failing test, run it', calls: 3, files: 1, ctx: '14.7k',
+      body: 'A $40.00 cart, 10% off, 12.5% tax. The right answer is $40.50. The code says $41.00.',
+      detailLabel: 'the test, and the failure it produced',
+      lines: [
+        '$ cat tests/test_cart_discount.py',
+        'def test_discount_is_applied_before_tax():',
+        '    cart = Cart(subtotal=4000, code="SAVE10")   # cents',
+        '    assert cart.total() == 4050',
+        '',
+        '$ pytest tests/test_cart_discount.py',
+        ['E   AssertionError: assert 4100 == 4050', 'bad'],
+        ['1 failed in 0.41s', 'bad']
+      ]
+    },
+    {
+      phase: 'observe', title: 'The 50 cents, explained', calls: 3, files: 1, ctx: '15.9k',
+      body: 'Tax is charged on the full $40.00, then $4.00 of discount is taken off afterwards. The customer pays 12.5% tax on four dollars they never spent.',
+      detailLabel: null, lines: null
+    },
+    {
+      phase: 'act', title: 'Change four lines', calls: 4, files: 2, ctx: '18.8k',
+      body: 'The smallest edit that makes the failing test pass. An agent that rewrites the module here is an agent you will stop trusting.',
+      detailLabel: 'the diff',
+      lines: [
+        '--- a/src/pricing/cart.py',
+        '+++ b/src/pricing/cart.py',
+        ['-        taxed = self.subtotal * (1 + TAX_RATE)', 'bad'],
+        ['-        if self.code:', 'bad'],
+        ['-            taxed -= self.subtotal * self.discount_rate', 'bad'],
+        ['-        return round(taxed)', 'bad'],
+        ['+        base = self.subtotal', 'ok'],
+        ['+        if self.code:', 'ok'],
+        ['+            base -= base * self.discount_rate', 'ok'],
+        ['+        return round(base * (1 + TAX_RATE))', 'ok']
+      ]
+    },
+    {
+      phase: 'act', title: 'Run all 218 tests', calls: 5, files: 2, ctx: '24.1k',
+      body: 'Not just the new one. The reason to run the whole suite is to find out what else that line was holding up — and something was.',
+      detailLabel: 'the suite result',
+      lines: [
+        '$ pytest',
+        ['217 passed, 1 failed in 6.2s', 'bad'],
+        ['FAILED tests/test_invoice.py::test_legacy_total', 'bad'],
+        '  assert 4100 == 4050'
+      ]
+    },
+    {
+      phase: 'observe', title: 'An old test had memorised the bug', calls: 5, files: 2, ctx: '25.0k',
+      body: 'A test on the legacy invoice path asserts the wrong total, because it was written from the broken behaviour. Deleting it would make the run green and the software worse.',
+      detailLabel: null, lines: null
+    },
+    {
+      phase: 'act', title: 'It stops and asks', calls: 5, files: 2, ctx: '25.8k',
+      body: 'The one rule it will not bend: never edit a test to make a run pass. So the loop halts and a person answers a question only a person can answer.',
+      detailLabel: 'the question, and the answer it got',
+      lines: [
+        'agent  test_legacy_total asserts the old, incorrect total.',
+        '       Invoicing may be intentionally different from checkout.',
+        '       Update the expectation, or leave invoicing alone?',
+        '',
+        'you    Same rule everywhere. Update it.'
+      ]
+    },
+    {
+      phase: 'act', title: 'Update the stale expectation, rerun', calls: 6, files: 3, ctx: '29.6k',
+      body: 'Now the test change is a decision a human made, recorded in a commit with a human behind it.',
+      detailLabel: 'green',
+      lines: ['$ pytest', ['218 passed in 6.4s', 'ok']]
+    },
+    {
+      phase: 'done', title: 'Handed back as a pull request', calls: 7, files: 3, ctx: '31.2k',
+      body: 'Two commits, in the order that lets a reviewer check the work: the failing test, then the fix that turns it green.',
+      detailLabel: 'what it did — and did not — do',
+      lines: [
+        '$ git log --oneline claude/checkout-discount',
+        ['a3f1c02  fix: apply discount before tax, not after', 'ok'],
+        ['9e7b418  test: failing case for discounted checkout total', 'ok'],
+        '',
+        'did not:  push to main · decide the invoicing question · touch',
+        '          anything outside ./src and ./tests'
+      ]
+    }
+  ];
+
+  const COMPARE = {
+    chat: [
+      ['What you hand it', 'A question, and whatever code you paste in'],
+      ['What comes back', 'Text, for you to read and retype'],
+      ['Who runs it', 'You do, in your own editor'],
+      ['Who notices it was wrong', 'You do — whenever you get round to running it'],
+      ['How many turns', 'One reply per message you send'],
+      ['What you have to watch', 'The answer']
+    ],
+    agent: [
+      ['What you hand it', 'A goal, and keys to the repository'],
+      ['What comes back', 'Edited files, commands run, tests green or red'],
+      ['Who runs it', 'It does — on a branch, in a sandbox, with an allowlist'],
+      ['Who notices it was wrong', 'It does, from the test output, seconds later'],
+      ['How many turns', 'As many as the job takes: three, or forty'],
+      ['What you have to watch', 'The diff, the permissions, and the bill']
+    ]
+  };
+
+  const LADDER = [
+    {
+      name: 'Autocomplete', radius: 'blast radius: the line you are on', badge: null,
+      facts: [
+        ['Who decides', 'You do, every line. It only guesses the ending.'],
+        ['Who checks', 'You, instantly — you are reading as you type.'],
+        ['How it fails', 'A plausible wrong line you accept out of momentum.'],
+        ['Worth it for', 'Boilerplate, and the parts you already know cold.']
+      ]
+    },
+    {
+      name: 'Conversation', radius: 'blast radius: whatever you paste back in', badge: null,
+      facts: [
+        ['Who decides', 'You choose what to copy across. Nothing moves on its own.'],
+        ['Who checks', 'You, before a line of it ever runs.'],
+        ['How it fails', 'Confident advice about a codebase it has never seen.'],
+        ['Worth it for', 'Explaining, designing, and unfamiliar error messages.']
+      ]
+    },
+    {
+      name: 'Supervised agent', radius: 'blast radius: one branch, one working copy', badge: 'where most teams are today',
+      facts: [
+        ['Who decides', 'The agent, one step at a time — asking before anything it cannot undo.'],
+        ['Who checks', 'The test suite first, then you at the diff.'],
+        ['How it fails', 'Twenty small correct changes that add up to one wrong design.'],
+        ['Worth it for', 'Exactly the bug above: bounded, testable, and tedious.']
+      ]
+    },
+    {
+      name: 'Unattended agent', radius: 'blast radius: everything you gave it keys to', badge: null,
+      facts: [
+        ['Who decides', 'The agent, start to finish, on a schedule or a trigger.'],
+        ['Who checks', 'CI immediately; a human at the pull request, hours later.'],
+        ['How it fails', 'It is confidently wrong at 3am and nobody is reading.'],
+        ['Worth it for', 'Mechanical, verifiable, reversible work — dependency bumps, flaky-test triage.']
+      ]
+    }
+  ];
+
+  const GLOSSARY = [
+    {
+      term: 'Tools',
+      hint: 'its hands',
+      text: 'A tool is a function the model is allowed to call, described to it in plain language. It does not run the code — it writes down which tool it wants and what to pass, your program runs it, and the result comes back as the next thing the model reads. Everything an agent can do in the world, it does through this one keyhole.',
+      lines: [
+        '{ "name": "run_tests",',
+        '  "description": "Run the test suite. Returns exit code and output.",',
+        '  "input_schema": { "path": "string", "pattern": "string?" } }',
+        '',
+        '→ model asks for:  run_tests(path="tests/", pattern="discount")',
+        '← your code runs it, and hands back:  exit 1, 217 passed, 1 failed'
+      ]
+    },
+    {
+      term: 'Context',
+      hint: 'what it holds in mind',
+      text: 'Everything the model can consider at once — your instruction, the files it has read, every command and every result — lives in one finite window. That is the meter in the panel above. When it fills, older detail has to be summarised or dropped, which is why a long run can forget a decision it made an hour ago. Good agents keep the window small on purpose: search instead of reading, and read regions instead of files.',
+      lines: [
+        'window          200,000 tokens  (roughly 150,000 words)',
+        'the run above    31,200 tokens  after 7 tool calls',
+        '',
+        'reading all of src/ would have cost ~840,000 — four windows.',
+        'this is why the first move was grep.'
+      ]
+    },
+    {
+      term: 'The loop, and how it ends',
+      hint: 'the engine',
+      text: 'Think, act, observe, repeat. What makes it an agent rather than a script is that the next step is chosen after seeing the last result, not planned in advance. What keeps it safe is that the loop has exits — all four of these, not just the first.',
+      lines: [
+        'stop when  the goal check passes        — 218 passed',
+        'stop when  a step budget runs out       — 40 tool calls, or $2.00',
+        'stop when  a rule would be broken       — "never edit a test to pass"',
+        'stop when  it needs a human decision    — the invoicing question'
+      ]
+    },
+    {
+      term: 'Verification',
+      hint: 'the part people skip',
+      text: 'An agent is only as good as the check it cannot fake. A test suite, a type checker, a linter, a build — these are the agent’s eyes, and they are what turns guessing into converging. Give it a task with no way to check the answer and you get confident prose instead of working software.',
+      lines: [
+        'checkable    "the discount test passes"     → agent can converge',
+        'checkable    "mypy reports no new errors"   → agent can converge',
+        'not          "make the checkout nicer"      → agent will guess,',
+        '                                              and then agree with you'
+      ]
+    },
+    {
+      term: 'Permissions',
+      hint: 'the real limit',
+      text: 'The prompt is a request; the permissions are the fact. An agent can do exactly what its allowlist, its working directory and its credentials permit — no more, whatever it was asked or told. This is the setting that actually decides how much autonomy you have granted.',
+      lines: [
+        'allow   read ./src ./tests · write ./src ./tests · pytest · git commit',
+        'ask     git push · rm · anything outside the workspace',
+        'never   production credentials · customer data · the network'
+      ]
+    }
+  ];
+
+  /* ------------------------------------------------------------------ *
+   * Module 1 — chat vs agent
+   * ------------------------------------------------------------------ */
+  const initCompare = () => {
+    const tabs = Array.from(document.querySelectorAll('[data-mode]'));
+    const panel = byId('compare-panel');
+    if (!tabs.length || !panel) return;
+
+    const show = (mode) => {
+      tabs.forEach((tab) => {
+        const on = tab.dataset.mode === mode;
+        tab.setAttribute('aria-selected', String(on));
+        if (on) panel.setAttribute('aria-labelledby', tab.id);
+      });
+      panel.replaceChildren(...COMPARE[mode].map(([key, value]) =>
+        el('li', {}, el('span', { class: 'k', text: key }), el('span', { class: 'v', text: value }))));
+    };
+
+    tabs.forEach((tab) => tab.addEventListener('click', () => show(tab.dataset.mode)));
+    show('chat');
+  };
+
+  /* ------------------------------------------------------------------ *
+   * Module 2 — the run. One state value; every reading is derived.
+   * ------------------------------------------------------------------ */
+  const initRun = () => {
+    const OPENING_STEPS = 2;
+    const CONTEXT_WINDOW = 200;
+    const transcript = byId('transcript');
+    if (!transcript) return;
+
+    const phaseNodes = new Map();
+    byId('phases').replaceChildren(...PHASES.map((phase, i) => {
+      const node = el('div', { class: 'phase', 'data-phase': phase.id, 'data-active': 'false' },
+        el('span', { class: 'phase-n', text: String(i + 1).padStart(2, '0') }),
+        el('span', { class: 'phase-name', text: phase.name }),
+        el('span', { class: 'phase-role', text: phase.role }));
+      phaseNodes.set(phase.id, node);
+      return node;
+    }));
+
+    const stepNode = (step, index, fresh) => el('li', {
+      class: 'step', 'data-phase': step.phase, 'data-fresh': String(fresh)
+    },
+      el('div', { class: 'step-head' },
+        el('span', { class: 'chip', 'data-phase': step.phase, text: step.phase }),
+        el('span', { class: 'step-n', text: String(index + 1).padStart(2, '0') + ' / ' + RUN.length }),
+        el('span', { class: 'step-title', text: step.title })),
+      el('p', { class: 'step-body', text: step.body }),
+      step.lines ? disclosure(step.detailLabel, 'open', codeBlock(step.lines)) : null);
+
+    let shown = 0;
+
+    const render = (fresh) => {
+      while (transcript.children.length > shown) transcript.lastElementChild.remove();
+      for (let i = transcript.children.length; i < shown; i += 1) {
+        transcript.append(stepNode(RUN[i], i, fresh && i === shown - 1));
+      }
+
+      const last = RUN[shown - 1];
+      const done = shown === RUN.length;
+      const cycle = 1 + RUN.slice(0, shown).filter((s) => s.phase === 'observe').length;
+
+      phaseNodes.forEach((node, id) => node.setAttribute('data-active', String(id === last.phase)));
+      byId('run-progress').textContent = 'step ' + shown + ' of ' + RUN.length;
+      byId('run-loops').textContent = done ? 'cycles ' + (cycle - 1) : 'cycle ' + cycle;
+      byId('run-state').textContent = done ? 'finished' : 'paused';
+      byId('m-calls').textContent = String(last.calls);
+      byId('m-files').textContent = String(last.files);
+      byId('m-ctx').textContent = last.ctx;
+      byId('m-bar').style.width = (parseFloat(last.ctx) / CONTEXT_WINDOW * 100).toFixed(1) + '%';
+      byId('run-status').textContent = done
+        ? 'Run finished: 218 tests passing, 3 files changed, 7 tool calls.'
+        : 'Next: ' + RUN[shown].phase + ' — ' + RUN[shown].title;
+      byId('btn-next').disabled = done;
+      byId('btn-all').disabled = done;
+      byId('btn-reset').disabled = shown === OPENING_STEPS;
+    };
+
+    const advance = (count) => {
+      shown = Math.min(RUN.length, shown + count);
+      render(true);
+      if (count === 1) transcript.lastElementChild.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    };
+
+    byId('btn-next').addEventListener('click', () => advance(1));
+    byId('btn-all').addEventListener('click', () => advance(RUN.length));
+    byId('btn-reset').addEventListener('click', () => { shown = OPENING_STEPS; render(false); });
+
+    shown = OPENING_STEPS;
+    render(false);
+  };
+
+  /* ------------------------------------------------------------------ *
+   * Module 3 — autonomy ladder (tablist with arrow-key support)
+   * ------------------------------------------------------------------ */
+  const initLadder = () => {
+    const rail = byId('rungs');
+    const panel = byId('rung-panel');
+    if (!rail || !panel) return;
+
+    const buttons = LADDER.map((rung, i) => el('button', {
+      type: 'button', class: 'rung', role: 'tab', 'aria-selected': 'false',
+      'aria-controls': 'rung-panel', id: 'rung-' + i, tabIndex: -1
+    },
+      el('span', { class: 'rung-n', text: String(i + 1).padStart(2, '0') }),
+      el('span', { class: 'rung-name', text: rung.name }),
+      el('span', { class: 'rung-radius', text: rung.radius.replace('blast radius: ', '') })));
+
+    rail.replaceChildren(...buttons);
+
+    const select = (index, focus) => {
+      const rung = LADDER[index];
+      buttons.forEach((button, i) => {
+        button.setAttribute('aria-selected', String(i === index));
+        button.tabIndex = i === index ? 0 : -1;
+      });
+      byId('rung-radius').textContent = rung.radius;
+      panel.setAttribute('aria-labelledby', 'rung-' + index);
+      panel.replaceChildren(
+        el('h3', { text: rung.name }),
+        rung.badge ? el('p', { style: 'margin:.5rem 0 0' }, el('span', { class: 'badge', text: rung.badge })) : null,
+        el('ul', { class: 'facts' }, rung.facts.map(([key, value]) =>
+          el('li', { class: 'fact' }, el('span', { class: 'k', text: key }), el('span', { class: 'v', text: value })))));
+      if (focus) buttons[index].focus();
+    };
+
+    buttons.forEach((button, i) => button.addEventListener('click', () => select(i, false)));
+    rail.addEventListener('keydown', (event) => {
+      const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+      if (!step) return;
+      event.preventDefault();
+      const current = buttons.findIndex((b) => b.getAttribute('aria-selected') === 'true');
+      select((current + step + LADDER.length) % LADDER.length, true);
+    });
+
+    select(2, false);
+  };
+
+  /* ------------------------------------------------------------------ *
+   * Module 4 — glossary
+   * ------------------------------------------------------------------ */
+  const initGlossary = () => {
+    const host = byId('glossary');
+    if (!host) return;
+    host.replaceChildren(...GLOSSARY.map((entry) => disclosure(entry.term, entry.hint,
+      [el('p', { class: 'prose', text: entry.text }), codeBlock(entry.lines)])));
+  };
+
+  initCompare();
+  initRun();
+  initLadder();
+  initGlossary();
+})();
+</script>
