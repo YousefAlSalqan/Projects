@@ -4,6 +4,8 @@ Taking the bus in a new place can be confusing.<br>
 TransportAI lets you ask for directions in plain English and shows the route on a map.<br>
 For example, you can ask how to get from UCD to Trinity College.
 
+[See the project overview](https://yousefalsalqan.github.io/projects/#apps) · [Read the routing experiments](https://github.com/YousefAlSalqan/Safety_Routing_Algorithm)
+
 > **AI-powered conversational transport planning for Ireland with real-time route visualization**
 
 TransportAI is a modern web application that combines artificial intelligence with Google Maps integration to provide intelligent transport assistance for Ireland. Users can ask natural language questions about routes and receive detailed information with visual map directions, fare calculations, and ticket booking options.
